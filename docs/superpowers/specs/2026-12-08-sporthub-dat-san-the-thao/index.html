@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tổng quan · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Spec · SportHub — Đặt sân thể thao trực tuyến</div>
+        <h1>Tổng quan</h1>
+        <p class="dau-trang__phu">Bản đặc tả phân tích và thiết kế hệ thống SportHub trước khi khởi tạo mã nguồn .NET 10 và React.</p>
+        <dl class="dau-trang__meta">
+          <div>
+            <dt>Cập nhật</dt>
+            <dd>08/12/2026</dd>
+          </div>
+          <div>
+            <dt>Repo / hệ thống liên quan</dt>
+            <dd><code>hihi</code> (Greenfield · .NET 10 Web API + React TypeScript)</dd>
+          </div>
+          <div>
+            <dt>Trạng thái</dt>
+            <dd>Đã triển khai Lát 1–6 (.NET 10 + React TypeScript) — cổng chất lượng xanh</dd>
+          </div>
+          <div>
+            <dt>Lịch sử quyết định</dt>
+            <dd>08/12/2026: Chốt Q1–Q13 (PostgreSQL, mặc định COD, chống trùng theo slot, Mock Gateway); bỏ Q-14 (Staff quản lý chung)</dd>
+          </div>
+        </dl>
+      </header>
+
+      <h2 id="ket-luan-nhanh">Kết luận nhanh</h2>
+      <div class="the the--canh-bao">
+        <p><strong>Vấn đề:</strong> Xây dựng nền tảng <strong>SportHub</strong> cho phép khách hàng tìm kiếm, xem lịch trống theo khung giờ, chọn dịch vụ đi kèm và đặt sân bóng đá, cầu lông, bóng chuyền; đồng thời hỗ trợ nhân viên xử lý đơn/hủy/đổi lịch và quản trị viên cấu hình sân, giá, khung giờ, khuyến mãi.</p>
+        <p><strong>Hướng chốt (08/12/2026):</strong> Xây dựng hệ thống mới hoàn toàn theo Clean Architecture + CQRS (.NET 10, EF Core 10) và React + TypeScript + TanStack Query. Đặt sân theo slot rời rạc 30/60 phút, khóa trùng bằng bảng slot kết hợp ràng buộc duy nhất và <code>RowVersion</code>, <strong>mặc định thanh toán COD/tại sân</strong> (<code>PendingConfirmation</code>) và hỗ trợ thanh toán online qua Mock/Sandbox Gateway có callback IPN.</p>
+        <p><strong>Ngoài phạm vi pha 1:</strong> Ghép kèo/tìm đối thủ, chat realtime, app mobile native, xuất hóa đơn điện tử thuế, quản lý kho bán lẻ POS độc lập.</p>
+      </div>
+
+      <h2 id="muc-tieu-va-vai-tro">Mục tiêu nghiệp vụ và vai trò</h2>
+      <p>Hệ thống phục vụ 4 nhóm người dùng với ranh giới quyền rõ ràng trên server:</p>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Vai trò</th>
+              <th>Phạm vi thao tác chính</th>
+              <th>Giới hạn bảo mật</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Guest</strong></td>
+              <td>Tìm kiếm cụm sân/sân, lọc theo môn, xem bảng giá, xem lịch trống theo ngày.</td>
+              <td>Không tạo đơn đặt sân; bắt buộc đăng nhập/đăng ký khi xác nhận đặt.</td>
+            </tr>
+            <tr>
+              <td><strong>Customer</strong> (Khách hàng)</td>
+              <td>Đặt sân (mặc định COD hoặc Online), chọn dịch vụ đi kèm, áp mã khuyến mãi, xem lịch sử, gửi yêu cầu hủy/đổi lịch.</td>
+              <td>Chỉ xem/thao tác đơn do chính mình tạo (chống IDOR theo <code>UserId</code> từ JWT).</td>
+            </tr>
+            <tr>
+              <td><strong>Staff</strong> (Nhân viên sân)</td>
+              <td>Tiếp nhận &amp; xác nhận/từ chối đơn COD, check-in, hoàn tất lượt sân, đánh dấu no-show, xử lý hủy/đổi lịch, đổi trạng thái bảo trì sân.</td>
+              <td>Quản lý đơn và trạng thái toàn bộ sân (đã bỏ giới hạn theo cụm sân); không sửa bảng giá gốc hay khuyến mãi.</td>
+            </tr>
+            <tr>
+              <td><strong>Admin</strong> (Quản trị viên)</td>
+              <td>Quản lý cụm sân, sân thể thao, khung giờ hoạt động, bảng giá, dịch vụ đi kèm, khuyến mãi, tài khoản nhân viên, báo cáo.</td>
+              <td>Không tự sửa trực tiếp trạng thái giao dịch đã chốt từ cổng thanh toán.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="ban-do-tai-lieu">Bản đồ bộ tài liệu</h2>
+      <ol class="buoc">
+        <li><strong>Phân tích:</strong> <a href="hien-trang.html">Hiện trạng</a> → <a href="yeu-cau.html">Yêu cầu</a> → <a href="mo-hinh-mien.html">Mô hình miền</a>.</li>
+        <li><strong>Thiết kế:</strong> <a href="phuong-an.html">Các phương án</a> → <a href="thiet-ke-api.html">Thiết kế API</a> → <a href="thiet-ke-du-lieu.html">Thiết kế dữ liệu</a> → <a href="mockup.html">Mockup giao diện</a>.</li>
+        <li><strong>Triển khai &amp; quyết định:</strong> <a href="rui-ro-migration.html">Rủi ro và migration</a> → <a href="nghiem-thu.html">Tiêu chí nghiệm thu</a> → <a href="cau-hoi.html">Câu hỏi cần chốt</a> → <a href="lo-trinh.html">Lộ trình và phân rã việc</a>.</li>
+        <li><strong>Tài liệu bổ sung:</strong> <a href="../../../README.md">README.md</a> hướng dẫn cấu hình User Secrets, PostgreSQL và chạy dự án.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

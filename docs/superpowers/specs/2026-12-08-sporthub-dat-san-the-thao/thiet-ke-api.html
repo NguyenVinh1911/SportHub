@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Thiết kế API · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Thiết kế · SportHub</div>
+        <h1>Thiết kế API RESTful (<code>/api/v1</code>)</h1>
+        <p class="dau-trang__phu">Hợp đồng endpoint theo từng vai trò, request/response, phân trang, Idempotency-Key và chuẩn lỗi RFC 9457 ProblemDetails.</p>
+      </header>
+
+      <h2 id="ket-luan-api">Kết luận hợp đồng API</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Toàn bộ API dùng tiền tố <code>/api/v1</code>, mặc định yêu cầu JWT <code>[Authorize]</code> (trừ cụm auth và tra cứu sân công khai phải đánh dấu <code>[AllowAnonymous]</code>), trả DTO riêng cho từng use case, phân trang chuẩn <code>page</code>/<code>pageSize</code> (tối đa 50) trả <code>{ items, totalCount, page, pageSize }</code> và lỗi theo chuẩn <strong>RFC 9457 ProblemDetails</strong>.</p>
+      </div>
+
+      <h2 id="danh-sach-endpoint">Danh sách Endpoint theo nhóm chức năng</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhóm</th>
+              <th>Method &amp; Route</th>
+              <th>Quyền</th>
+              <th>Mô tả</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Auth</td>
+              <td><code>POST /api/v1/auth/register</code>, <code>login</code>, <code>refresh</code>, <code>logout</code></td>
+              <td>Public / Auth</td>
+              <td>Đăng ký khách hàng, đăng nhập JWT + Refresh Token, làm mới phiên.</td>
+            </tr>
+            <tr>
+              <td>Tra cứu sân</td>
+              <td><code>GET /api/v1/venues</code>, <code>GET /api/v1/courts</code></td>
+              <td>Public</td>
+              <td>Tìm cụm sân/sân theo môn, khu vực, ngày, khoảng giờ; phân trang.</td>
+            </tr>
+            <tr>
+              <td>Lịch trống</td>
+              <td><code>GET /api/v1/courts/{courtId}/availability?date=yyyy-MM-dd</code></td>
+              <td>Public</td>
+              <td>Trả danh sách slot 30 phút trong ngày kèm trạng thái (<code>Available</code>, <code>Held</code>, <code>Booked</code>, <code>Maintenance</code>) và giá từng slot.</td>
+            </tr>
+            <tr>
+              <td>Đặt sân (Khách)</td>
+              <td><code>POST /api/v1/bookings</code> (header <code>Idempotency-Key</code>)</td>
+              <td>Customer</td>
+              <td>Tạo đơn đặt sân (mặc định <code>paymentMethod: "Cod"</code>), thêm dịch vụ &amp; tối đa 1 mã khuyến mãi.</td>
+            </tr>
+            <tr>
+              <td>Lịch sử &amp; hủy/đổi</td>
+              <td><code>GET /api/v1/bookings/me</code>, <code>GET /api/v1/bookings/{id}</code>, <code>POST /api/v1/bookings/{id}/cancel-request</code>, <code>reschedule-request</code></td>
+              <td>Customer (chủ đơn)</td>
+              <td>Xem lịch sử đặt sân, chi tiết đơn, gửi yêu cầu hủy hoặc đổi lịch (tối đa 1 lần).</td>
+            </tr>
+            <tr>
+              <td>Thanh toán</td>
+              <td><code>POST /api/v1/payments/online/init</code>, <code>POST /api/v1/payments/ipn/mock</code></td>
+              <td>Customer / Gateway</td>
+              <td>Khởi tạo phiên thanh toán Online và nhận webhook IPN xác nhận thanh toán.</td>
+            </tr>
+            <tr>
+              <td>Vận hành (Staff)</td>
+              <td><code>GET /api/v1/staff/bookings</code>, <code>POST .../confirm</code>, <code>reject</code>, <code>check-in</code>, <code>complete</code>, <code>no-show</code>, <code>approve-change</code></td>
+              <td>Staff, Admin</td>
+              <td>Xử lý đơn COD, check-in, hoàn tất (ghi nhận thu tiền COD), xử lý hủy/đổi lịch.</td>
+            </tr>
+            <tr>
+              <td>Trạng thái sân</td>
+              <td><code>POST /api/v1/staff/courts/{courtId}/maintenance-blocks</code>, <code>PATCH /api/v1/staff/courts/{courtId}/status</code></td>
+              <td>Staff, Admin</td>
+              <td>Khóa khung giờ bảo trì hoặc chuyển trạng thái sân, trả danh sách đơn bị ảnh hưởng.</td>
+            </tr>
+            <tr>
+              <td>Quản trị (Admin)</td>
+              <td><code>CRUD /api/v1/admin/venues</code>, <code>courts</code>, <code>pricing-rules</code>, <code>services</code>, <code>promotions</code>, <code>staff-accounts</code>, <code>GET /api/v1/admin/reports/summary</code></td>
+              <td>Admin</td>
+              <td>Quản lý danh mục sân, giá, khung giờ hoạt động, khuyến mãi, nhân viên và báo cáo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="mau-hop-dong">Ví dụ Request / Response tạo đơn đặt sân</h2>
+      <p>Request <code>POST /api/v1/bookings</code> (khi khách không truyền <code>paymentMethod</code>, server mặc định dùng <code>"Cod"</code>):</p>
+      <pre><code>{
+  "courtId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "slotDate": "2026-12-10",
+  "startTime": "18:00",
+  "durationMinutes": 90,
+  "paymentMethod": "Cod",
+  "promotionCode": "GIAM10",
+  "note": "Cần 2 áo bib",
+  "services": [
+    { "addOnServiceId": "7a1d2c10-...", "quantity": 2 }
+  ]
+}</code></pre>
+      <p>Response <code>201 Created</code>:</p>
+      <pre><code>{
+  "bookingId": "9c21ab40-...",
+  "bookingCode": "SH-20261210-0042",
+  "status": "PendingConfirmation",
+  "paymentMethod": "Cod",
+  "courtAmount": 450000,
+  "servicesAmount": 40000,
+  "discountAmount": 45000,
+  "totalAmount": 445000,
+  "paymentExpiresAtUtc": null,
+  "paymentUrl": null
+}</code></pre>
+
+      <h2 id="ma-loi-problem-details">Chuẩn mã lỗi RFC 9457 ProblemDetails</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>HTTP</th>
+              <th>Mã lỗi tiêu biểu (<code>code</code>)</th>
+              <th>Khi nào trả về</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>400 Bad Request</code></td>
+              <td><code>validation.failed</code>, <code>booking.duration.invalid</code>, <code>promotion.ineligible</code></td>
+              <td>Sai định dạng DTO, thời lượng &lt; 60 phút, không chia hết 30 phút, mã giảm giá hết hạn. Kèm <code>errors</code> theo field.</td>
+            </tr>
+            <tr>
+              <td><code>401 Unauthorized</code></td>
+              <td><code>auth.unauthorized</code></td>
+              <td>Chưa đăng nhập hoặc JWT hết hạn.</td>
+            </tr>
+            <tr>
+              <td><code>403 Forbidden</code></td>
+              <td><code>auth.forbidden</code>, <code>booking.not_owner</code></td>
+              <td>Guest/Customer gọi endpoint Staff/Admin, hoặc xem/hủy đơn của khách khác.</td>
+            </tr>
+            <tr>
+              <td><code>404 Not Found</code></td>
+              <td><code>court.not_found</code>, <code>booking.not_found</code></td>
+              <td>Không tìm thấy tài nguyên (hoặc đã soft delete).</td>
+            </tr>
+            <tr>
+              <td><code>409 Conflict</code></td>
+              <td><code>slot.already_booked</code>, <code>booking.invalid_transition</code>, <code>concurrency.conflict</code></td>
+              <td>Khung giờ vừa có người khác đặt trùng, hoặc trạng thái đơn không cho phép chuyển tiếp.</td>
+            </tr>
+            <tr>
+              <td><code>500 Internal Server Error</code></td>
+              <td><code>server.unexpected_error</code></td>
+              <td>Lỗi hệ thống không lường trước; chỉ trả thông báo chung kèm <code>traceId</code>, tuyệt đối không lộ stack trace hay SQL.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

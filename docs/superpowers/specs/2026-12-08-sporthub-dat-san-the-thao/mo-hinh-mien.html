@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mô hình miền · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Phân tích · SportHub</div>
+        <h1>Mô hình miền (Domain Model)</h1>
+        <p class="dau-trang__phu">Aggregate Root, Entity, Value Object, bất biến nghiệp vụ và sơ đồ chuyển trạng thái của đơn đặt sân.</p>
+      </header>
+
+      <h2 id="ket-luan-mien">Kết luận mô hình miền</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Miền nghiệp vụ chia làm 4 Aggregate chính: <code>Venue</code> (Cụm sân &amp; Sân thể thao), <code>Booking</code> (Đơn đặt sân + Dịch vụ đi kèm + Yêu cầu hủy/đổi lịch), <code>PaymentTransaction</code> (Giao dịch thanh toán) và <code>Promotion</code> (Khuyến mãi). Tham chiếu giữa các aggregate chỉ đi qua <strong>Id</strong> và các thay đổi trạng thái được đóng gói trong method của entity.</p>
+      </div>
+
+      <h2 id="aggregate-va-entity">Aggregate, Entity và Value Object</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhóm</th>
+              <th>Thành phần</th>
+              <th>Vai trò &amp; trách nhiệm chính</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Aggregate 1</strong></td>
+              <td><code>Venue</code> (Root) &rarr; <code>Court</code>, <code>OperatingSchedule</code>, <code>PricingRule</code>, <code>CourtMaintenanceBlock</code></td>
+              <td>Quản lý cụm sân, danh sách sân (<code>Football5</code>, <code>Football7</code>, <code>Football11</code>, <code>Badminton</code>, <code>Volleyball</code>), khung giờ mở cửa, cấu hình giá theo khung giờ/ngày và lịch khóa bảo trì.</td>
+            </tr>
+            <tr>
+              <td><strong>Aggregate 2</strong></td>
+              <td><code>Booking</code> (Root) &rarr; <code>BookingSlot</code>, <code>BookingServiceItem</code>, <code>BookingChangeRequest</code>, <code>BookingStatusHistory</code></td>
+              <td>Đơn đặt sân (mã đơn, khách hàng, sân tham chiếu qua <code>CourtId</code>), danh sách slot rời rạc đã khóa, dịch vụ đi kèm snapshot giá, khuyến mãi snapshot, phương thức thanh toán (<code>Cod</code> mặc định / <code>Online</code>) và lịch sử trạng thái.</td>
+            </tr>
+            <tr>
+              <td><strong>Aggregate 3</strong></td>
+              <td><code>PaymentTransaction</code> (Root)</td>
+              <td>Quản lý giao dịch thu tiền COD hoặc qua cổng Online (mã tham chiếu cổng, số tiền, trạng thái <code>Pending</code>/<code>Succeeded</code>/<code>Failed</code>/<code>Refunded</code>, payload đối soát).</td>
+            </tr>
+            <tr>
+              <td><strong>Aggregate 4</strong></td>
+              <td><code>Promotion</code> (Root) &amp; <code>AddOnService</code> (Root)</td>
+              <td>Danh mục mã giảm giá (tỉ lệ/cố định, hạn mức sử dụng, hiệu lực) và danh mục dịch vụ đi kèm có giá chuẩn và soft delete.</td>
+            </tr>
+            <tr>
+              <td><strong>Value Object</strong></td>
+              <td><code>Money</code>, <code>TimeRange</code>, <code>PhoneNumber</code>, <code>BookingCode</code></td>
+              <td><code>Money</code> (số tiền <code>decimal(18,2)</code> không âm, đơn vị VNĐ); <code>TimeRange</code> (<code>Start &lt; End</code>, chia hết cho 30 phút); <code>PhoneNumber</code> chuẩn hóa.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="bat-bien-nghiep-vu">Quy tắc bất biến (Domain Invariants)</h2>
+      <ol class="buoc">
+        <li><strong>Thời lượng tối thiểu:</strong> Mỗi <code>Booking</code> phải có tổng thời lượng các <code>BookingSlot</code> liên tiếp tối thiểu <strong>60 phút</strong> và nằm trọn trong <code>OperatingSchedule</code> của sân.</li>
+        <li><strong>Không trùng slot:</strong> Một cặp <code>(CourtId, SlotDate, StartTime)</code> tại mọi thời điểm chỉ thuộc về tối đa <strong>1</strong> <code>BookingSlot</code> đang hiệu lực (<code>IsActive = true</code>). Khi đơn chuyển sang <code>Rejected</code>, <code>Expired</code> hoặc <code>Cancelled</code>, slot được đánh dấu giải phóng để người khác đặt.</li>
+        <li><strong>Snapshot tài chính:</strong> Đơn giá từng slot, đơn giá dịch vụ đi kèm và số tiền giảm từ khuyến mãi được chụp cứng vào <code>Booking</code> khi tạo; sửa bảng giá hay khuyến mãi sau này không làm đổi tổng tiền đơn cũ.</li>
+        <li><strong>Tối đa 1 khuyến mãi &amp; 1 lần đổi lịch:</strong> Mỗi đơn áp dụng tối đa 1 <code>PromotionId</code>; mỗi đơn <code>Confirmed</code> chỉ được khách đổi lịch miễn phí tối đa <strong>1 lần</strong> trước giờ bắt đầu ≥ 24 giờ.</li>
+        <li><strong>Chính sách hoàn tiền khi hủy:</strong> Hủy ≥ 24h hoàn 100% phần đã thanh toán; 4h–24h hoàn 50%; &lt; 4h hoàn 0%; hủy ngoại lệ do bảo trì/thời tiết bởi Staff/Admin luôn hoàn 100%.</li>
+      </ol>
+
+      <h2 id="so-do-trang-thai">Sơ đồ chuyển trạng thái đơn đặt sân</h2>
+      <div class="so-do">
+        <svg viewBox="0 0 900 420" width="900" height="420" role="img" aria-label="Sơ đồ trạng thái đơn đặt sân SportHub">
+          <defs>
+            <marker id="mui-ten" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.6" font-family="sans-serif" font-size="13">
+            <!-- Start nodes -->
+            <rect x="20" y="55" width="195" height="54" rx="10" fill="rgba(15,98,254,0.12)" stroke="#0f62fe"/>
+            <text x="117" y="79" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">PendingConfirmation</text>
+            <text x="117" y="97" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">(Mặc định: COD tại sân)</text>
+
+            <rect x="20" y="255" width="195" height="54" rx="10" fill="rgba(217,119,6,0.14)" stroke="#d97706"/>
+            <text x="117" y="279" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">PendingPayment</text>
+            <text x="117" y="297" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">(Online · giữ slot 15 phút)</text>
+
+            <!-- Confirmed -->
+            <rect x="330" y="155" width="150" height="52" rx="10" fill="rgba(21,128,61,0.15)" stroke="#15803d"/>
+            <text x="405" y="185" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Confirmed</text>
+
+            <!-- CheckedIn -->
+            <rect x="570" y="155" width="140" height="52" rx="10" fill="rgba(15,98,254,0.12)" stroke="#0f62fe"/>
+            <text x="640" y="185" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">CheckedIn</text>
+
+            <!-- Completed -->
+            <rect x="765" y="155" width="120" height="52" rx="10" fill="rgba(21,128,61,0.22)" stroke="#15803d"/>
+            <text x="825" y="185" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Completed</text>
+
+            <!-- Terminal negative states -->
+            <rect x="330" y="30" width="140" height="44" rx="10" fill="rgba(148,163,184,0.18)"/>
+            <text x="400" y="57" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Rejected</text>
+
+            <rect x="330" y="330" width="140" height="44" rx="10" fill="rgba(148,163,184,0.18)"/>
+            <text x="400" y="357" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Expired</text>
+
+            <rect x="560" y="30" width="160" height="44" rx="10" fill="rgba(220,38,38,0.14)" stroke="#dc2626"/>
+            <text x="640" y="57" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">Cancelled</text>
+
+            <rect x="560" y="330" width="160" height="44" rx="10" fill="rgba(220,38,38,0.14)" stroke="#dc2626"/>
+            <text x="640" y="357" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">NoShow</text>
+
+            <!-- Arrows -->
+            <path d="M 215 82 L 328 170" marker-end="url(#mui-ten)"/>
+            <text x="255" y="112" fill="currentColor" stroke="none" font-size="11">Staff duyệt</text>
+
+            <path d="M 215 65 L 328 52" marker-end="url(#mui-ten)"/>
+            <text x="265" y="45" fill="currentColor" stroke="none" font-size="11">Staff từ chối</text>
+
+            <path d="M 215 275 L 328 192" marker-end="url(#mui-ten)"/>
+            <text x="242" y="250" fill="currentColor" stroke="none" font-size="11">IPN thành công</text>
+
+            <path d="M 215 295 L 328 350" marker-end="url(#mui-ten)"/>
+            <text x="240" y="340" fill="currentColor" stroke="none" font-size="11">Quá 15 phút</text>
+
+            <path d="M 480 181 L 568 181" marker-end="url(#mui-ten)"/>
+            <text x="524" y="172" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">Check-in</text>
+
+            <path d="M 710 181 L 763 181" marker-end="url(#mui-ten)"/>
+            <text x="736" y="172" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">Xong</text>
+
+            <path d="M 435 155 L 575 76" marker-end="url(#mui-ten)"/>
+            <text x="515" y="108" fill="currentColor" stroke="none" font-size="11">Hủy đơn</text>
+
+            <path d="M 435 207 L 575 328" marker-end="url(#mui-ten)"/>
+            <text x="515" y="280" fill="currentColor" stroke="none" font-size="11">Quá giờ không đến</text>
+          </g>
+        </svg>
+      </div>
+
+      <h2 id="domain-events">Domain Events phát sinh</h2>
+      <ul>
+        <li><code>BookingCreatedDomainEvent</code> — ghi audit, lên lịch hết hạn 15 phút nếu là Online.</li>
+        <li><code>BookingConfirmedDomainEvent</code> — gửi email xác nhận lịch cho khách hàng.</li>
+        <li><code>BookingCancelledDomainEvent</code> — giải phóng các <code>BookingSlot</code>, tạo bản ghi hoàn tiền (nếu đủ điều kiện) và gửi email thông báo.</li>
+        <li><code>BookingRescheduledDomainEvent</code> — giải phóng slot cũ, khóa slot mới trong cùng transaction.</li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hiện trạng · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Phân tích · SportHub</div>
+        <h1>Hiện trạng hệ thống</h1>
+        <p class="dau-trang__phu">Xác minh hiện trạng repo làm việc và ranh giới giữa những gì đã có với giả định triển khai.</p>
+      </header>
+
+      <h2 id="ket-luan-hien-trang">Kết luận hiện trạng (cập nhật 08/12/2026)</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Mã nguồn <strong>SportHub (Lát 1–6)</strong> đã được khởi tạo và hoàn thiện đầy đủ gồm Solution .NET 10 (<code>SportHub.slnx</code>) với 4 project nghiệp vụ + 4 project test, ứng dụng React TypeScript tại <code>frontend/</code> và tài liệu hướng dẫn tại <code>README.md</code>.</p>
+      </div>
+
+      <h2 id="bang-chung-trong-repo">Bằng chứng xác minh trong repo</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Hạng mục</th>
+              <th>Hiện trạng đã xác minh</th>
+              <th>Bằng chứng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Quy chuẩn kỹ thuật</td>
+              <td>Quy chuẩn spec HTML, Backend .NET 10 và Frontend React TypeScript strict.</td>
+              <td><code>AGENTS.md:1-594</code>, <code>README.md</code></td>
+            </tr>
+            <tr>
+              <td>Backend (<code>src/</code>, <code>tests/</code>)</td>
+              <td>Đủ 4 tầng <code>Domain</code>, <code>Application</code>, <code>Infrastructure</code>, <code>WebApi</code> cùng <code>Domain.UnitTests</code>, <code>Application.UnitTests</code> (có Architecture Tests), <code>Infrastructure.IntegrationTests</code>, <code>WebApi.IntegrationTests</code>.</td>
+              <td><code>SportHub.slnx</code>, <code>src/WebApi/Program.cs</code></td>
+            </tr>
+            <tr>
+              <td>Frontend (<code>frontend/</code>)</td>
+              <td>Vite + React 19 + TypeScript strict + Tailwind v4 + TanStack Query + RHF/Zod cho Auth, Tìm sân, Đặt sân COD/Online, Mock Gateway, Lịch sử/Hủy/Đổi lịch, Quầy Staff, Cổng Admin; test Vitest + RTL + MSW.</td>
+              <td><code>frontend/package.json</code>, <code>frontend/src/app/AppRouter.tsx</code></td>
+            </tr>
+            <tr>
+              <td>Cơ sở dữ liệu &amp; Hạ tầng</td>
+              <td>Đã có <code>ApplicationDbContext</code>, 14 Fluent API configurations, Interceptors (Audit, Soft Delete), <code>CatalogSeeder</code>; test tích hợp chạy với EF Core InMemory qua <code>CustomWebApplicationFactory</code>. Chưa sinh file migration vật lý do môi trường chưa cài <code>dotnet-ef</code> CLI.</td>
+              <td><code>src/Infrastructure/Persistence/ApplicationDbContext.cs</code>, <code>tests/WebApi.IntegrationTests/CustomWebApplicationFactory.cs</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="gia-dinh-moi-truong">Lưu ý môi trường triển khai</h2>
+      <div class="hop-ghi">
+        <p><strong>Lưu ý đã xác minh:</strong></p>
+        <ul>
+          <li>Khi triển khai lên PostgreSQL thật, cần cài <code>dotnet-ef</code>, cấu hình chuỗi kết nối trong User Secrets / biến môi trường và sinh/kiểm tra SQL migration bằng <code>dotnet ef migrations add InitialCreate</code>.</li>
+          <li><code>package.json</code> của Frontend chưa cài <code>@playwright/test</code>; toàn bộ luồng giao diện hiện được kiểm chứng bằng Vitest + React Testing Library + MSW kết hợp integration tests Backend.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

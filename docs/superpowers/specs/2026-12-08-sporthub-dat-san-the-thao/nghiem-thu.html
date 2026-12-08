@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tiêu chí nghiệm thu · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Triển khai · SportHub</div>
+        <h1>Tiêu chí nghiệm thu</h1>
+        <p class="dau-trang__phu">Danh sách tiêu chí kiểm chứng được (Pass/Fail rõ ràng) cho nghiệp vụ, bảo mật, kiến trúc và cổng chất lượng.</p>
+      </header>
+
+      <h2 id="ket-luan-nghiem-thu">Kết luận tiêu chí nghiệm thu</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Hệ thống chỉ được nghiệm thu khi <strong>100% tiêu chí AC-01 đến AC-12</strong> đều đạt trên môi trường test/chạy thử thực tế và toàn bộ cổng chất lượng Backend (<code>dotnet build -warnaserror</code>, <code>dotnet test</code>, <code>dotnet format --verify-no-changes</code>) lẫn Frontend (<code>pnpm lint</code>, <code>pnpm typecheck</code>, <code>pnpm test</code>, <code>pnpm build</code>) đều xanh.</p>
+      </div>
+
+      <h2 id="tieu-chi-nghiep-vu">Tiêu chí nghiệm thu chức năng &amp; bảo mật</h2>
+      <ol class="buoc">
+        <li><strong>AC-01 (Tìm kiếm &amp; lịch trống):</strong> Guest lọc được sân theo cụm sân, môn (<code>Bóng đá</code>, <code>Cầu lông</code>, <code>Bóng chuyền</code>), ngày và khung giờ; trang chi tiết hiển thị chính xác slot trống/đã đặt/bảo trì trong &lt; 500ms ở dữ liệu test.</li>
+        <li><strong>AC-02 (Đặt sân mặc định COD):</strong> Tại form đặt sân, phương thức mặc định là <strong>Thanh toán trực tiếp tại sân (COD)</strong>; khi khách gửi đơn hợp lệ (≥ 60 phút, có thể kèm dịch vụ và tối đa 1 mã khuyến mãi), đơn tạo thành công ở trạng thái <code>PendingConfirmation</code> và slot bị khóa ngay.</li>
+        <li><strong>AC-03 (Đặt sân Online &amp; hết hạn 15 phút):</strong> Khi chọn thanh toán Online, đơn ở trạng thái <code>PendingPayment</code>, sinh URL Mock Gateway; IPN thành công chuyển đơn sang <code>Confirmed</code>; quá 15 phút không thanh toán đơn tự chuyển <code>Expired</code> và slot trống trở lại.</li>
+        <li><strong>AC-04 (Chống đặt trùng đồng thời):</strong> Integration test gửi 2 request đặt cùng 1 sân + 1 khung giờ đồng thời phải có đúng <strong>1</strong> request trả <code>201 Created</code> và <strong>1</strong> request trả <code>409 Conflict</code> (ProblemDetails mã <code>slot.already_booked</code>).</li>
+        <li><strong>AC-05 (Quy trình Staff):</strong> Staff xác nhận/từ chối đơn COD, check-in, hoàn tất (ghi nhận thu tiền COD), đánh dấu no-show và khóa khung giờ bảo trì thành công; từ chối/bảo trì giải phóng hoặc cảnh báo đúng đơn bị ảnh hưởng.</li>
+        <li><strong>AC-06 (Chính sách hủy &amp; đổi lịch):</strong> Hủy ≥ 24h tính hoàn 100%, 4–24h hoàn 50%, &lt; 4h hoàn 0%; hủy ngoại lệ bởi Staff hoàn 100%; mỗi đơn đổi lịch miễn phí tối đa 1 lần trước ≥ 24h; mọi thao tác ghi vào <code>BookingStatusHistories</code>.</li>
+        <li><strong>AC-07 (Quản trị Admin &amp; Snapshot):</strong> Admin CRUD được cụm sân, sân, khung giờ hoạt động, bảng giá, dịch vụ đi kèm, khuyến mãi và tài khoản nhân viên; sau khi Admin đổi giá hoặc soft delete dịch vụ, tổng tiền đơn cũ vẫn giữ nguyên.</li>
+        <li><strong>AC-08 (Phân quyền &amp; chống IDOR):</strong> Guest gọi endpoint đặt sân trả <code>401</code>; Customer xem đơn của Customer khác trả <code>403</code>; Customer gọi endpoint Staff/Admin trả <code>403</code>.</li>
+        <li><strong>AC-09 (Bảo mật dữ liệu &amp; Log):</strong> Server không tin tổng tiền/<code>UserId</code> từ client; log ứng dụng không chứa mật khẩu, JWT, SĐT/email dạng nguyên bản.</li>
+      </ol>
+
+      <h2 id="tieu-chi-ky-thuat">Tiêu chí kiến trúc, UI &amp; cổng chất lượng</h2>
+      <ol class="buoc" start="10">
+        <li><strong>AC-10 (Kiến trúc Clean Architecture):</strong> Architecture test xác nhận <code>Domain</code> không tham chiếu EF/MediatR/Web, <code>Application</code> chỉ tham chiếu <code>Domain</code>, <code>WebApi</code> không chứa logic nghiệp vụ.</li>
+        <li><strong>AC-11 (Trải nghiệm Frontend &amp; A11y):</strong> Mọi màn hình xử lý đủ 3 trạng thái Loading/Error/Empty; form dùng React Hook Form + Zod; không có lỗi TypeScript/ESLint hay dùng <code>any</code>; hiển thị tốt trên mobile (375px) và desktop (1280px).</li>
+        <li><strong>AC-12 (Quality Gates):</strong> Toàn bộ Unit Test (Domain, Validator, Handler), Integration Test (WebApplicationFactory + DB thật/Testcontainers), Frontend Test (Vitest + RTL + MSW) pass không skip; build không có warning.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rủi ro và migration · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Triển khai · SportHub</div>
+        <h1>Rủi ro và kế hoạch migration</h1>
+        <p class="dau-trang__phu">Nhận diện rủi ro kỹ thuật/nghiệp vụ, chiến lược tương thích ngược và quy trình rollback DB an toàn.</p>
+      </header>
+
+      <h2 id="ket-luan-rui-ro">Kết luận quản trị rủi ro</h2>
+      <div class="the the--canh-bao">
+        <p><strong>Kết luận:</strong> Do dự án là greenfield nên pha 1 chưa chịu nợ dữ liệu cũ. Rủi ro lớn nhất nằm ở <strong>tranh chấp slot đồng thời</strong>, <strong>đơn Online treo không thanh toán</strong> và <strong>rò rỉ quyền/PII</strong>. Từ lần phát hành sau trở đi, mọi thay đổi phá vỡ schema DB đều phải đi theo chu trình <strong>Expand &rarr; Migrate &rarr; Contract</strong>.</p>
+      </div>
+
+      <h2 id="ma-tran-rui-ro">Ma trận rủi ro và biện pháp giảm thiểu</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Rủi ro</th>
+              <th>Mức độ</th>
+              <th>Biện pháp kiểm soát</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>R-01</td>
+              <td>Hai khách đặt trùng 1 khung giờ trong cùng mili-giây</td>
+              <td>Cao</td>
+              <td>Filtered Unique Index trên <code>BookingSlots(CourtId, SlotDate, StartTime) WHERE IsActive = 1</code>, bắt lỗi unique violation và trả <code>409 Conflict</code>.</td>
+            </tr>
+            <tr>
+              <td>R-02</td>
+              <td>Khách chọn Online rồi bỏ dở làm giam slot vĩnh viễn</td>
+              <td>Cao</td>
+              <td>Ghi <code>PaymentExpiresAtUtc = now + 15m</code>; <code>BackgroundService</code> quét mỗi 60 giây chuyển đơn quá hạn sang <code>Expired</code> và đặt <code>IsActive = 0</code> cho slot.</td>
+            </tr>
+            <tr>
+              <td>R-03</td>
+              <td>Admin sửa bảng giá hoặc xóa sân làm hỏng lịch sử đơn cũ</td>
+              <td>Trung bình</td>
+              <td>Snapshot đơn giá vào <code>BookingSlots</code> &amp; <code>BookingServiceItems</code>; bắt buộc soft delete (<code>IsDeleted</code>) cho <code>Venue</code>, <code>Court</code>, <code>AddOnService</code>, <code>Promotion</code>.</td>
+            </tr>
+            <tr>
+              <td>R-04</td>
+              <td>Client giả mạo <code>UserId</code>, giá tiền hoặc gọi API Staff/Admin</td>
+              <td>Cao</td>
+              <td>Lấy <code>UserId</code> từ <code>ICurrentUser</code> (JWT claims); server tự tính lại toàn bộ tiền sân/dịch vụ/giảm giá; gắn policy <code>[Authorize(Roles = ...)]</code> và kiểm quyền sở hữu đơn.</td>
+            </tr>
+            <tr>
+              <td>R-05</td>
+              <td>Callback IPN bị gọi lặp hoặc giả mạo</td>
+              <td>Trung bình</td>
+              <td>Kiểm tra chữ ký HMAC, xử lý idempotent theo <code>GatewayRef</code> và kiểm trạng thái hiện tại là <code>PendingPayment</code> trước khi chuyển <code>Confirmed</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="chien-luoc-migration">Chiến lược Migration &amp; Rollback (Expand &rarr; Migrate &rarr; Contract)</h2>
+      <ol class="buoc">
+        <li><strong>Pha 1 (Initial Migration):</strong> Tạo schema gốc kèm dữ liệu seed mẫu (cụm sân, 3 loại sân bóng đá/cầu lông/bóng chuyền, bảng giá, dịch vụ đi kèm, tài khoản mẫu dev). Luôn rà soát script SQL sinh ra bằng <code>dotnet ef migrations script --idempotent</code> trước khi áp dụng.</li>
+        <li><strong>Expand (Mở rộng):</strong> Với mọi thay đổi sau pha 1 (ví dụ đổi tên cột hoặc tách bảng), chỉ thêm cột/bảng mới nullable hoặc giữ song song cột cũ.</li>
+        <li><strong>Migrate (Chuyển dữ liệu):</strong> Chạy backfill dữ liệu và triển khai code đọc/ghi cả hai phiên bản schema.</li>
+        <li><strong>Contract (Thu gọn):</strong> Sau khi xác minh ổn định và không còn code cũ truy cập, mới tạo migration xóa cột/bảng thừa.</li>
+        <li><strong>Rollback:</strong> Không sửa trực tiếp migration đã áp dụng trên môi trường chung. Nếu sự cố xảy ra ở bước Deploy, rollback phiên bản app trước (nhờ Expand giữ tương thích ngược), sau đó mới xử lý DB có kiểm soát và hỏi xác nhận trước khi tác động DB dùng chung.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

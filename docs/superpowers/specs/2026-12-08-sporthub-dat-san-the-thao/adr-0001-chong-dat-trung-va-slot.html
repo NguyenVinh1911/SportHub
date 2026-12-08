@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ADR-0001: Chống đặt trùng theo slot · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Quyết định kiến trúc · ADR-0001</div>
+        <h1>Chống đặt trùng lịch bằng bảng BookingSlots và Filtered Unique Index</h1>
+        <p class="dau-trang__phu">Ghi lại quyết định kỹ thuật cốt lõi đảm bảo 0% double-booking khi nhiều khách đặt cùng khung giờ.</p>
+      </header>
+
+      <h2 id="boi-canh">Bối cảnh</h2>
+      <p>SportHub là hệ thống đặt sân thể thao trực tuyến yêu cầu tuyệt đối không cho phép 2 đơn cùng chiếm 1 sân trong cùng ngày và khung giờ (tiêu chí 0% double-booking). Nếu chỉ kiểm tra giao nhau khoảng thời gian bằng câu lệnh <code>SELECT</code> trước khi <code>INSERT</code> ở mức cô lập mặc định, 2 request đồng thời vẫn có thể vượt qua kiểm tra và tạo ra 2 đơn trùng giờ.</p>
+
+      <h2 id="quyet-dinh">Quyết định (08/12/2026)</h2>
+      <div class="the the--moi">
+        <p><strong>Chốt:</strong> Chia khung giờ hoạt động của sân thành các slot rời rạc (30 hoặc 60 phút, tối thiểu đặt 60 phút/lượt). Mỗi đơn ghi tương ứng các dòng vào bảng <code>BookingSlots</code> với cột <code>IsActive</code>, và gắn <strong>Filtered Unique Index</strong> trên <code>(CourtId, SlotDate, StartTime) WHERE IsActive = 1</code> trong một transaction kèm <code>RowVersion</code>.</p>
+      </div>
+
+      <h2 id="he-qua">Hệ quả</h2>
+      <ul>
+        <li><strong>Tích cực:</strong> Ràng buộc toàn vẹn nằm ở database engine nên đảm bảo 100% không trùng slot bất kể số lượng web instance hay request song song; truy vấn lịch trống trong ngày rất nhanh.</li>
+        <li><strong>Phải quản lý thêm:</strong> Khi đơn bị từ chối, hủy, đổi lịch hoặc quá hạn thanh toán 15 phút, handler/job bắt buộc phải cập nhật <code>IsActive = 0</code> cho các <code>BookingSlots</code> tương ứng trong cùng transaction.</li>
+      </ul>
+
+      <h2 id="phuong-an-da-loai">Phương án đã loại</h2>
+      <ul>
+        <li><strong>Kiểm tra chồng lấn [StartAt, EndAt) bằng khóa ứng dụng:</strong> Bị loại vì dễ dính Phantom Read hoặc phải nâng cô lập lên <code>SERIALIZABLE</code> gây nghẽn toàn bảng khi cao điểm.</li>
+        <li><strong>Redis Distributed Lock bắt buộc từ đầu:</strong> Giữ làm đường lui; chưa dùng ở pha 1 để tránh thêm độ phức tạp vận hành hạ tầng.</li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

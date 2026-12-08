@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mockup giao diện · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Thiết kế · SportHub</div>
+        <h1>Mockup giao diện theo nhóm chức năng</h1>
+        <p class="dau-trang__phu">Minh họa đầy đủ từng tính năng nhỏ nhất của Khách hàng, Nhân viên và Quản trị viên trên bố cục mobile-first.</p>
+      </header>
+
+      <h2 id="ket-luan-mockup">Kết luận bố cục giao diện</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Giao diện React tách làm 3 khu vực route được lazy-load: (1) <strong>Cổng Khách hàng</strong> (tìm kiếm, lưới lịch trống, đặt sân mặc định COD, lịch sử &amp; hủy/đổi lịch), (2) <strong>Bàn làm việc Nhân viên</strong> (xử lý đơn, check-in, bảo trì sân, duyệt hủy/đổi), và (3) <strong>Cổng Quản trị</strong> (cụm sân, sân, khung giờ, bảng giá, khuyến mãi, dịch vụ, nhân viên, báo cáo).</p>
+      </div>
+
+      <h2 id="nhom-khach-hang">1. Nhóm Khách hàng &amp; Guest</h2>
+      <div class="mau">
+        <div class="may">
+          <div class="may__thanh">
+            <span>SportHub · Tìm sân</span>
+            <span>Đăng nhập</span>
+          </div>
+          <div class="may__khung">
+            <strong>Bộ lọc nhanh</strong><br>
+            Cụm sân: [Tất cả khu vực ▼] · Môn: [Bóng đá | Cầu lông | Bóng chuyền]<br>
+            Ngày: [10/12/2026] · Khung giờ: [17:00 – 21:00]
+          </div>
+          <div class="may__khung">
+            <strong>Sân 7A · Cụm Q.10</strong> (Bóng đá 7 người)<br>
+            Giá: 450.000đ–600.000đ/giờ · Còn trống: 18:00, 19:30, 20:00<br>
+            <span class="may__nut">Xem lịch &amp; Đặt sân</span>
+          </div>
+          <div class="may__khung">
+            <strong>Trạng thái giao diện:</strong> Skeleton khi loading · Empty state hướng dẫn đổi ngày/môn · Error + nút Thử lại.
+          </div>
+        </div>
+
+        <div class="may">
+          <div class="may__thanh">
+            <span>Đặt sân 7A · 10/12/2026</span>
+            <span>Bước 2/3</span>
+          </div>
+          <div class="may__khung">
+            <strong>Lưới slot (bước 30 phút, tối thiểu 60 phút):</strong><br>
+            [17:30 Đã đặt] [<strong>18:00 ✓</strong>] [<strong>18:30 ✓</strong>] [<strong>19:00 ✓</strong>] [19:30 Bảo trì]
+          </div>
+          <div class="may__khung">
+            <strong>Dịch vụ đi kèm:</strong><br>
+            ☑ Thuê áo bib (20.000đ) × [2]<br>
+            ☐ Nước suối thùng (120.000đ) × [0]<br>
+            ☐ Thuê bóng thi đấu (30.000đ) × [0]
+          </div>
+          <div class="may__khung">
+            <strong>Mã khuyến mãi (tối đa 1):</strong> [GIAM10] [Áp dụng] &rarr; -45.000đ<br>
+            <strong>Thanh toán:</strong><br>
+            ◉ <strong>Thanh toán trực tiếp tại sân (COD) — Mặc định</strong><br>
+            ○ Thanh toán Online (Mock VNPay/MoMo · giữ chỗ 15 phút)<br>
+            <strong>Tổng cộng: 445.000đ</strong> &nbsp; <span class="may__nut">Xác nhận đặt sân</span>
+          </div>
+        </div>
+
+        <div class="may">
+          <div class="may__thanh">
+            <span>Lịch sử đặt sân của tôi</span>
+            <span>3 đơn</span>
+          </div>
+          <div class="may__khung">
+            <strong>SH-20261210-0042</strong> · Sân 7A (18:00–19:30)<br>
+            Trạng thái: <code>PendingConfirmation</code> · COD: 445.000đ<br>
+            <span class="may__nut may__nut--phu">Đổi lịch (còn 1 lần)</span>
+            <span class="may__nut may__nut--phu">Yêu cầu hủy</span>
+          </div>
+          <div class="may__khung">
+            <strong>Chính sách hiển thị trước khi xác nhận hủy:</strong><br>
+            Trước ≥ 24h: hoàn 100% · 4–24h: hoàn 50% · &lt; 4h: không hoàn.
+          </div>
+        </div>
+      </div>
+
+      <h2 id="nhom-nhan-vien">2. Nhóm Nhân viên quản lý sân</h2>
+      <div class="mau">
+        <div class="may">
+          <div class="may__thanh">
+            <span>Quầy nhân viên · Cụm Q.10</span>
+            <span>Staff</span>
+          </div>
+          <div class="may__khung">
+            <strong>Tab:</strong> [Chờ duyệt (4)] [Hôm nay (12)] [Yêu cầu hủy/đổi (2)]
+          </div>
+          <div class="may__khung">
+            <strong>SH-20261210-0042</strong> · Nguyễn Văn B (0909***123)<br>
+            Sân 7A · 10/12 18:00–19:30 · COD 445.000đ<br>
+            <span class="may__nut">Xác nhận đơn</span>
+            <span class="may__nut may__nut--phu">Từ chối + lý do</span>
+          </div>
+          <div class="may__khung">
+            <strong>Đơn đã xác nhận đang tới giờ:</strong><br>
+            <span class="may__nut">Check-in</span>
+            <span class="may__nut may__nut--phu">Hoàn tất &amp; Thu COD</span>
+            <span class="may__nut may__nut--phu">No-Show</span>
+          </div>
+        </div>
+
+        <div class="may">
+          <div class="may__thanh">
+            <span>Trạng thái sân &amp; Xử lý hủy/đổi</span>
+            <span>Staff</span>
+          </div>
+          <div class="may__khung">
+            <strong>Khóa bảo trì sân:</strong><br>
+            Chọn sân: [Sân cầu lông B2 ▼] · Từ [14:00] đến [18:00]<br>
+            Lý do: [Thay thảm / Mưa lớn]<br>
+            <span class="may__nut">Khóa bảo trì &amp; Xem đơn bị ảnh hưởng</span>
+          </div>
+          <div class="may__khung">
+            <strong>Duyệt yêu cầu hủy/đổi:</strong><br>
+            Đơn SH-...0031 xin đổi từ 18:00 sang 20:00 (còn trống)<br>
+            ☑ Hủy ngoại lệ hoàn 100% (nếu do bảo trì/thời tiết)<br>
+            <span class="may__nut">Chấp thuận</span> <span class="may__nut may__nut--phu">Từ chối</span>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="nhom-quan-tri">3. Nhóm Quản trị viên</h2>
+      <div class="mau">
+        <div class="may">
+          <div class="may__thanh">
+            <span>Quản trị · Sân &amp; Bảng giá</span>
+            <span>Admin</span>
+          </div>
+          <div class="may__khung">
+            <strong>Cấu hình cụm sân &amp; sân:</strong><br>
+            Thêm/Sửa cụm sân, sân (Bóng đá 5/7/11, Cầu lông, Bóng chuyền), giờ mở–đóng cửa, bước slot 30/60p, soft delete.
+          </div>
+          <div class="may__khung">
+            <strong>Bảng giá theo khung giờ:</strong><br>
+            Thứ 2–6 (06:00–17:00): 300.000đ/h<br>
+            Thứ 2–6 (17:00–22:00): 450.000đ/h<br>
+            Cuối tuần: 550.000đ/h
+          </div>
+        </div>
+
+        <div class="may">
+          <div class="may__thanh">
+            <span>Quản trị · Khuyến mãi, Dịch vụ &amp; Nhân viên</span>
+            <span>Admin</span>
+          </div>
+          <div class="may__khung">
+            <strong>Khuyến mãi &amp; Chính sách giảm giá:</strong><br>
+            Mã <code>GIAM10</code> · Giảm 10% · Tối đa 100 lượt · Hạn 31/12/2026<br>
+            <strong>Dịch vụ đi kèm:</strong> Thuê bóng, vợt, áo bib, nước, trọng tài.
+          </div>
+          <div class="may__khung">
+            <strong>Nhân viên &amp; Báo cáo:</strong><br>
+            Tạo/Khóa/Mở tài khoản Staff · Thống kê doanh thu COD vs Online, tỷ lệ lấp đầy sân.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

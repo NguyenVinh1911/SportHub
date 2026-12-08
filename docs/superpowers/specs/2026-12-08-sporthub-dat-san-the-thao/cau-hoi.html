@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Câu hỏi cần chốt · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Triển khai · SportHub</div>
+        <h1>Câu hỏi cần chốt &amp; Lịch sử làm rõ</h1>
+        <p class="dau-trang__phu">Các điểm kỹ thuật nhỏ cần xác nhận trước khi khởi tạo solution (kèm đề xuất mặc định nếu không có phản hồi khác).</p>
+      </header>
+
+      <h2 id="ket-luan-cau-hoi">Kết luận câu hỏi</h2>
+      <div class="the the--moi">
+        <p><strong>Kết luận:</strong> Đã chốt toàn bộ <strong>Q1–Q13 (PostgreSQL)</strong>, <strong>Q-15 (DevEmailSender dùng MailKit SMTP hoặc structured log)</strong> và thống nhất <strong>bỏ Q-14</strong> (không giới hạn Staff theo cụm sân; Staff quản lý chung).</p>
+      </div>
+
+      <h2 id="cau-hoi-con-mo">Câu hỏi kỹ thuật triển khai (Q-13 đến Q-15)</h2>
+
+      <div class="hoi" id="q-13" data-muc="Q-13 · Chọn hệ quản trị CSDL (Đã chốt)">
+        <p><span class="hoi__ma">Q-13 · Đã chốt</span> <strong>Hệ quản trị CSDL cho Backend (.NET 10 + EF Core 10)</strong></p>
+        <p><strong>Quyết định (08/12/2026):</strong> Dùng <strong>PostgreSQL</strong> (hỗ trợ đầy đủ Filtered Unique Index <code>WHERE "IsActive" = true</code> và chạy mượt với Testcontainers).</p>
+      </div>
+
+      <div class="hoi" id="q-14" data-muc="Q-14 · Quyền Staff theo cụm sân (Đã bỏ)">
+        <p><span class="hoi__ma">Q-14 · Đã bỏ</span> <strong>Giới hạn phạm vi Staff theo cụm sân</strong></p>
+        <p><strong>Quyết định (08/12/2026):</strong> Bỏ phân quyền theo từng cụm sân; Staff quản lý chung tất cả cụm sân/sân trong hệ thống, không cần cột <code>AssignedVenueId</code>.</p>
+      </div>
+
+      <div class="hoi" id="q-15" data-muc="Q-15 · Cơ chế gửi Email ở môi trường dev (Đã chốt)">
+        <p><span class="hoi__ma">Q-15 · Đã chốt</span> <strong>Cơ chế gửi email xác nhận / hủy lịch ở môi trường phát triển</strong></p>
+        <p><strong>Quyết định (08/12/2026):</strong> Hiện thực <code>DevEmailSender</code> hỗ trợ gửi SMTP qua MailKit khi bật <code>Email:UseSmtp = true</code>, và mặc định fallback ghi log có cấu trúc không chứa PII nhạy cảm trong dev khi chưa bật SMTP.</p>
+      </div>
+
+      <h2 id="cau-hoi-da-chot">Tổng hợp 12 câu hỏi đã chốt (08/12/2026)</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Chủ đề</th>
+              <th>Quyết định đã chốt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Q1</td><td>Vai trò &amp; phân quyền</td><td>4 vai trò: Guest, Customer, Staff, Admin (đúng như đề xuất).</td></tr>
+            <tr><td>Q2</td><td>Mô hình cơ sở &amp; KPI</td><td>Hỗ trợ nhiều cụm sân/chi nhánh; 0% double-booking; đặt sân ≤ 3 bước.</td></tr>
+            <tr><td>Q3</td><td>Khung giờ, giá &amp; khuyến mãi</td><td>Slot 30/60 phút (tối thiểu 60p), giá theo khung giờ, tối đa 1 mã KM/đơn, dịch vụ phụ thu theo lượt/số lượng.</td></tr>
+            <tr><td>Q4</td><td>Thanh toán &amp; trạng thái đơn</td><td><strong>Mặc định thanh toán COD/tại sân</strong> (<code>PendingConfirmation</code>); hỗ trợ Online (<code>PendingPayment</code>, giữ 15 phút).</td></tr>
+            <tr><td>Q5</td><td>Hủy đơn &amp; đổi lịch</td><td>≥ 24h hoàn 100% (đổi tối đa 1 lần); 4–24h hoàn 50%; &lt; 4h không hoàn; Staff hủy ngoại lệ hoàn 100%.</td></tr>
+            <tr><td>Q6</td><td>Nguồn &amp; lưu trữ dữ liệu</td><td>Dữ liệu seed mẫu; quy mô ~10–100 sân; lưu lịch sử ≥ 3 năm; soft delete danh mục.</td></tr>
+            <tr><td>Q7</td><td>PII &amp; bảo mật</td><td>Thu thập PII tối thiểu; hash mật khẩu Identity; không lưu thẻ; che PII trong log.</td></tr>
+            <tr><td>Q8</td><td>Concurrency &amp; hiệu năng</td><td>Unique Index theo slot + <code>RowVersion</code>; trả <code>409</code> khi trùng; tải lịch &lt; 500ms.</td></tr>
+            <tr><td>Q9</td><td>Audit, Tenant, Ngôn ngữ, A11y</td><td>Single-tenant nhiều cụm sân; có audit log; Tiếng Việt; mobile-first &amp; WCAG AA.</td></tr>
+            <tr><td>Q10</td><td>Thanh toán &amp; thông báo</td><td>Sandbox/Mock Gateway có IPN; thông báo web + email dev.</td></tr>
+            <tr><td>Q11</td><td>Hệ thống cũ</td><td>Greenfield hoàn toàn (.NET 10 + React).</td></tr>
+            <tr><td>Q12</td><td>Ngoài phạm vi pha 1</td><td>Không ghép kèo, không chat realtime, không mobile native, không hóa đơn điện tử, không kho POS.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

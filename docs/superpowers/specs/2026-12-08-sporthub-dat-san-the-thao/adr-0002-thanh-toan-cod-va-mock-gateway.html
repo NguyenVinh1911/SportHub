@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ADR-0002: Thanh toán COD mặc định &amp; Mock Gateway · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Quyết định kiến trúc · ADR-0002</div>
+        <h1>Thanh toán COD mặc định và trừu tượng hóa cổng thanh toán Online</h1>
+        <p class="dau-trang__phu">Chốt hành vi thanh toán mặc định theo yêu cầu Q4 và kiến trúc Mock/Sandbox Gateway để sẵn sàng tích hợp cổng thật.</p>
+      </header>
+
+      <h2 id="boi-canh">Bối cảnh</h2>
+      <p>SportHub hỗ trợ hai hình thức thanh toán: trả trực tiếp tại sân (COD) và trả online. Ở môi trường phát triển/bài tập chưa có tài khoản merchant thật của VNPay/MoMo, nhưng hệ thống vẫn cần kiểm chứng đầy đủ luồng giữ chỗ, xác nhận thanh toán, thất bại và quá hạn.</p>
+
+      <h2 id="quyet-dinh">Quyết định (08/12/2026)</h2>
+      <div class="the the--moi">
+        <p><strong>Chốt:</strong> Đặt <strong>Thanh toán trực tiếp tại sân (COD)</strong> làm lựa chọn mặc định ở cả form đặt sân Frontend và DTO Backend (đơn khởi tạo ở <code>PendingConfirmation</code>). Khi khách chọn <code>Online</code>, Application giao tiếp qua interface <code>IPaymentGateway</code> với bản cài đặt <code>MockPaymentGateway</code> hỗ trợ callback IPN có chữ ký và cơ chế hết hạn 15 phút.</p>
+      </div>
+
+      <h2 id="he-qua">Hệ quả</h2>
+      <ul>
+        <li><strong>Tích cực:</strong> Khớp thói quen đặt sân phổ biến tại Việt Nam (COD mặc định); toàn bộ nghiệp vụ đặt/thanh toán/hủy chạy kiểm thử tự động được mà không phụ thuộc bên thứ ba.</li>
+        <li><strong>Lưu ý vận hành:</strong> Đơn COD vẫn khóa slot ngay để tránh trùng lịch; cần có màn hình Staff duyệt/từ chối nhanh và đánh dấu <code>NoShow</code> để tránh khách đặt ảo giữ sân.</li>
+      </ul>
+
+      <h2 id="phuong-an-da-loai">Phương án đã loại</h2>
+      <ul>
+        <li><strong>Gọi trực tiếp API Production của cổng thanh toán ngoài:</strong> Bị loại vì thiếu khóa merchant thật, không tái hiện chủ động được ca lỗi và timeout.</li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

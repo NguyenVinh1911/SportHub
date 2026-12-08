@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Lộ trình và phân rã việc · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Triển khai · SportHub</div>
+        <h1>Lộ trình triển khai theo lát dọc</h1>
+        <p class="dau-trang__phu">Phân rã công việc theo từng lát dọc (Vertical Slice) từ Backend đến Frontend kèm phụ thuộc và ước lượng.</p>
+      </header>
+
+      <h2 id="ket-luan-lo-trinh">Kết luận lộ trình</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Triển khai theo <strong>6 lát dọc</strong> liên hoàn: mỗi lát đều đi trọn từ Domain &rarr; Application (Command/Query + Validator + Test) &rarr; Infrastructure (EF Config/Migration) &rarr; WebApi &rarr; Frontend React + Test, giữ cho repo luôn build xanh và chạy thử được sau từng lát.</p>
+      </div>
+
+      <h2 id="phan-ra-lat-doc">Chi tiết 6 lát dọc triển khai</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Lát dọc</th>
+              <th>Phạm vi công việc (BE + FE + Test)</th>
+              <th>Phụ thuộc</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Lát 1: Khung nền tảng &amp; Auth</strong></td>
+              <td>Khởi tạo Solution .NET 10 (<code>Domain</code>, <code>Application</code>, <code>Infrastructure</code>, <code>WebApi</code>, 4 project <code>tests/</code> + Architecture Tests), Pipeline Behaviors, ProblemDetails middleware, Serilog, Identity JWT + Refresh Token; Frontend Vite + Tailwind + axios <code>lib/http.ts</code> + Auth pages.</td>
+              <td>Không (đã chốt Q-13 PostgreSQL)</td>
+              <td><strong>Đã hoàn thành</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lát 2: Danh mục sân &amp; Tra cứu lịch trống</strong></td>
+              <td>Aggregate <code>Venue</code>/<code>Court</code>/<code>OperatingSchedule</code>/<code>PricingRule</code>/<code>AddOnService</code>, Seed dữ liệu mẫu, API tìm sân &amp; xem slot trống theo ngày; Frontend trang chủ tìm kiếm, bộ lọc và trang chi tiết sân.</td>
+              <td>Lát 1</td>
+              <td><strong>Đã hoàn thành</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lát 3: Đặt sân COD mặc định &amp; Chống trùng</strong></td>
+              <td>Aggregate <code>Booking</code> + <code>BookingSlots</code> (Filtered Unique Index), kiểm tra khuyến mãi, tính snapshot tiền, tạo đơn mặc định COD, trang đặt sân React (RHF + Zod) + Integration test tranh chấp đồng thời (<code>409 Conflict</code>).</td>
+              <td>Lát 2, Q-15</td>
+              <td><strong>Đã hoàn thành</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lát 4: Thanh toán Online (Mock) &amp; Hết hạn 15p</strong></td>
+              <td><code>PaymentTransaction</code>, <code>IPaymentGateway</code> + Mock Gateway UI/IPN webhook, <code>BackgroundService</code> nhả slot quá 15 phút; giao diện cổng thanh toán giả lập &amp; trang kết quả thanh toán.</td>
+              <td>Lát 3</td>
+              <td><strong>Đã hoàn thành</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lát 5: Vận hành Staff &amp; Hủy / Đổi lịch</strong></td>
+              <td>Luồng Customer xem lịch sử, yêu cầu hủy/đổi lịch theo mốc 24h/4h; luồng Staff xác nhận/từ chối đơn COD, check-in, hoàn tất, no-show, khóa bảo trì sân, duyệt hủy/đổi ngoại lệ.</td>
+              <td>Lát 3, Lát 4</td>
+              <td><strong>Đã hoàn thành</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Lát 6: Quản trị Admin, Báo cáo &amp; Hoàn thiện</strong></td>
+              <td>CRUD cụm sân, sân, khung giờ, bảng giá, dịch vụ đi kèm, khuyến mãi, nhân viên; màn hình báo cáo doanh thu/lượt đặt; Frontend test RTL + MSW &amp; rà soát Quality Gates (chưa cài Playwright E2E và <code>dotnet-ef</code> CLI).</td>
+              <td>Lát 5</td>
+              <td><strong>Đã hoàn thành (trừ Playwright/EF CLI)</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="thu-tu-uu-tien">Nguyên tắc kiểm chứng sau mỗi lát</h2>
+      <ol class="buoc">
+        <li>Chạy đủ cổng chất lượng Backend (<code>dotnet build -warnaserror</code>, <code>dotnet test</code>, <code>dotnet format --verify-no-changes</code>) và Frontend (<code>pnpm lint</code>, <code>pnpm typecheck</code>, <code>pnpm test</code>, <code>pnpm build</code>).</li>
+        <li>Chạy thử trực tiếp luồng giao diện và API thật ở trình duyệt (không chỉ dựa vào unit test).</li>
+        <li>Kiểm tra lại SQL migration mới sinh trước khi chuyển sang lát tiếp theo.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Các phương án · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Thiết kế · SportHub</div>
+        <h1>Các phương án thiết kế</h1>
+        <p class="dau-trang__phu">So sánh các phương án chống đặt trùng lịch và phương án tích hợp thanh toán trước khi chốt kiến trúc.</p>
+      </header>
+
+      <h2 id="ket-luan-phuong-an">Kết luận lựa chọn phương án</h2>
+      <div class="the the--moi">
+        <p><strong>Đề xuất chốt (08/12/2026):</strong> Chọn <strong>Phương án A</strong> (Bảng <code>BookingSlots</code> rời rạc kèm Filtered Unique Index + Transaction) cho bài toán chống đặt trùng và <strong>Phương án D</strong> (Cổng thanh toán qua Interface + Mock/Sandbox Gateway hỗ trợ COD mặc định &amp; IPN) cho thanh toán.</p>
+      </div>
+
+      <h2 id="bai-toan-chong-trung">1. Bài toán chống đặt trùng lịch (Concurrency)</h2>
+
+      <div class="pa">
+        <div class="pa__dau">
+          <span class="pa__ma">Phương án A</span>
+          <span class="pa__ten">Bảng slot rời rạc (30 phút) + Filtered Unique Index + Transaction</span>
+          <span class="muc">Đề xuất</span>
+        </div>
+        <p>Mỗi đơn đặt sân ghi N dòng vào bảng <code>BookingSlots</code> (mỗi dòng ứng với 1 mốc 30 phút, <code>IsActive = 1</code> khi đơn đang giữ chỗ). Database gắn <strong>Unique Index</strong> trên <code>(CourtId, SlotDate, StartTime) WHERE IsActive = 1</code>.</p>
+        <ul>
+          <li><strong>Ưu điểm:</strong> Database bảo đảm tuyệt đối 0% trùng lịch kể cả khi 100 request đến cùng mili-giây; truy vấn lịch trống cực nhanh qua index phẳng; dễ giải phóng slot khi hủy/hết hạn chỉ bằng cập nhật <code>IsActive = 0</code>.</li>
+          <li><strong>Nhược điểm:</strong> Mỗi đơn 90 phút sinh 3 dòng slot (tăng nhẹ dung lượng bảng <code>BookingSlots</code>, nhưng hoàn toàn nhẹ ở quy mô 10.000 đơn/tháng).</li>
+        </ul>
+      </div>
+
+      <div class="pa">
+        <div class="pa__dau">
+          <span class="pa__ma">Phương án B</span>
+          <span class="pa__ten">Kiểm tra chồng lấn khoảng thời gian [StartAt, EndAt) bằng khóa ứng dụng</span>
+          <span class="muc muc--thap">Đã bỏ</span>
+        </div>
+        <p>Chỉ lưu <code>StartAt</code> và <code>EndAt</code> trên bảng <code>Bookings</code> rồi query kiểm tra giao nhau trong C# trước khi insert.</p>
+        <ul>
+          <li><strong>Ưu điểm:</strong> Ít bảng hơn, 1 đơn chỉ có 1 dòng.</li>
+          <li><strong>Nhược điểm:</strong> Dễ dính race condition (Phantom Read) dưới mức cô lập mặc định <code>READ COMMITTED</code>; buộc phải dùng <code>SERIALIZABLE</code> hoặc lock cấp bảng gây nghẽn toàn sân khi cao điểm. Đã loại bỏ ngày 08/12/2026.</li>
+        </ul>
+      </div>
+
+      <div class="pa">
+        <div class="pa__dau">
+          <span class="pa__ma">Phương án C</span>
+          <span class="pa__ten">Khóa phân tán Redis (Distributed Lock) kết hợp DB</span>
+          <span class="muc muc--thap">Đường lui</span>
+        </div>
+        <p>Acquire lock trên Redis theo <code>court:{id}:{date}:{slot}</code> trước khi ghi DB.</p>
+        <ul>
+          <li><strong>Ưu điểm:</strong> Giảm tải ghi DB khi có flash-sale/giờ vàng cực lớn.</li>
+          <li><strong>Nhược điểm:</strong> Tăng phụ thuộc hạ tầng (phải vận hành Redis) trong khi quy mô SportHub pha 1 chưa cần tới; chỉ giữ làm đường lui nếu mở rộng nhiều nghìn đơn/phút.</li>
+        </ul>
+      </div>
+
+      <h2 id="bai-toan-thanh-toan">2. Bài toán thanh toán (COD mặc định &amp; Online)</h2>
+
+      <div class="pa">
+        <div class="pa__dau">
+          <span class="pa__ma">Phương án D</span>
+          <span class="pa__ten">IPaymentGateway Adapter + Mock/Sandbox Gateway tích hợp IPN</span>
+          <span class="muc">Đề xuất</span>
+        </div>
+        <p>Đặt <code>PaymentMethod.Cod</code> làm mặc định ở DTO và UI đặt sân. Khi chọn <code>Online</code>, Application gọi <code>IPaymentGateway</code> để sinh URL thanh toán mô phỏng và nhận callback IPN có xác thực chữ ký HMAC.</p>
+        <ul>
+          <li><strong>Ưu điểm:</strong> Chạy độc lập hoàn toàn trên môi trường dev/chấm bài, kiểm thử đủ 3 kịch bản (thành công, thất bại, hết hạn 15 phút), dễ thay VNPay/MoMo thật ở Infrastructure mà không sửa Application/Domain.</li>
+          <li><strong>Nhược điểm:</strong> Cần xây dựng 1 trang giả lập cổng thanh toán nội bộ hoặc endpoint Sandbox.</li>
+        </ul>
+      </div>
+
+      <div class="pa">
+        <div class="pa__dau">
+          <span class="pa__ma">Phương án E</span>
+          <span class="pa__ten">Tích hợp trực tiếp SDK/API cổng thanh toán thật (VNPay/MoMo Production)</span>
+          <span class="muc muc--thap">Đã bỏ</span>
+        </div>
+        <p>Gọi thẳng endpoint merchant thật ngay từ giai đoạn 1.</p>
+        <ul>
+          <li><strong>Ưu điểm:</strong> Không phải làm giao diện giả lập cổng thanh toán.</li>
+          <li><strong>Nhược điểm:</strong> Bị chặn bởi thông tin merchant/key thật, khó tự động hóa test luồng hết hạn và thất bại. Đã loại bỏ ngày 08/12/2026.</li>
+        </ul>
+      </div>
+
+      <h2 id="bang-cham-diem">So sánh tổng hợp</h2>
+      <div class="luoi-diem">
+        <div class="diem">
+          <div class="diem__ten">An toàn dữ liệu (A + D)</div>
+          <div class="diem__mo">Unique Index khóa trùng ở tầng DB + Interface thanh toán tách biệt.</div>
+          <div class="diem__gia">Rất cao · Ít phụ thuộc hạ tầng</div>
+        </div>
+        <div class="diem">
+          <div class="diem__ten">Độ phức tạp triển khai</div>
+          <div class="diem__mo">Chỉ cần 1 SQL DB (PostgreSQL/SQL Server) + BackgroundService hết hạn.</div>
+          <div class="diem__gia">Phù hợp tiến độ 1 kỳ</div>
+        </div>
+        <div class="diem">
+          <div class="diem__ten">Khả năng mở rộng</div>
+          <div class="diem__mo">Sẵn sàng cắm Redis hoặc VNPay/MoMo thật qua Infrastructure.</div>
+          <div class="diem__gia">Không phá Domain/Application</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

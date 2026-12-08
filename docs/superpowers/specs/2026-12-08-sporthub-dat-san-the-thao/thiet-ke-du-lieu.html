@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Thiết kế dữ liệu · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Thiết kế · SportHub</div>
+        <h1>Thiết kế dữ liệu (EF Core 10)</h1>
+        <p class="dau-trang__phu">Cấu trúc bảng, kiểu dữ liệu, chỉ mục chống trùng slot, audit, soft delete và concurrency token.</p>
+      </header>
+
+      <h2 id="ket-luan-du-lieu">Kết luận thiết kế dữ liệu</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Dùng 1 <code>ApplicationDbContext</code> cho SportHub với toàn bộ cấu hình Fluent API tách thành các file <code>IEntityTypeConfiguration&lt;T&gt;</code> riêng trong Infrastructure. Mọi mốc thời gian lưu <strong>UTC</strong>, mọi tiền tệ dùng <code>decimal(18,2)</code>, toàn bộ danh mục dùng soft delete (<code>IsDeleted</code> + Global Query Filter), và chống trùng bằng Filtered Unique Index trên <code>BookingSlots</code>.</p>
+      </div>
+
+      <h2 id="danh-sach-bang">Danh sách bảng chính</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Bảng</th>
+              <th>Cột trọng yếu</th>
+              <th>Ràng buộc &amp; Index</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Users</code> &amp; <code>Roles</code> (Identity)</td>
+              <td><code>Id</code>, <code>FullName</code>, <code>Email</code>, <code>PhoneNumber</code></td>
+              <td>Unique <code>Email</code>; mật khẩu hash chuẩn Identity.</td>
+            </tr>
+            <tr>
+              <td><code>Venues</code></td>
+              <td><code>Id</code>, <code>Name</code>, <code>Address</code>, <code>District</code>, <code>IsActive</code>, <code>IsDeleted</code></td>
+              <td>Index lọc theo <code>District</code>, <code>IsActive</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Courts</code></td>
+              <td><code>Id</code>, <code>VenueId</code> (FK), <code>Name</code>, <code>SportType</code> (enum), <code>Status</code> (<code>Available</code>/<code>Maintenance</code>), <code>SlotMinutes</code> (30/60), <code>RowVersion</code></td>
+              <td>Index <code>(VenueId, SportType, Status)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>OperatingSchedules</code></td>
+              <td><code>Id</code>, <code>CourtId</code> (FK), <code>DayOfWeek</code>, <code>OpenTime</code>, <code>CloseTime</code></td>
+              <td>Unique <code>(CourtId, DayOfWeek)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>PricingRules</code></td>
+              <td><code>Id</code>, <code>CourtId</code> (FK), <code>DayType</code> (<code>Weekday</code>/<code>Weekend</code>), <code>StartTime</code>, <code>EndTime</code>, <code>PricePerHour</code> (<code>decimal(18,2)</code>)</td>
+              <td>Không cho trùng khoảng giờ cùng <code>(CourtId, DayType)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>CourtMaintenanceBlocks</code></td>
+              <td><code>Id</code>, <code>CourtId</code> (FK), <code>StartAtUtc</code>, <code>EndAtUtc</code>, <code>Reason</code>, <code>CreatedBy</code></td>
+              <td>Index <code>(CourtId, StartAtUtc, EndAtUtc)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Bookings</code></td>
+              <td><code>Id</code>, <code>BookingCode</code>, <code>CustomerId</code> (FK), <code>CourtId</code> (FK), <code>SlotDate</code>, <code>StartTime</code>, <code>EndTime</code>, <code>Status</code>, <code>PaymentMethod</code>, <code>CourtAmount</code>, <code>ServicesAmount</code>, <code>DiscountAmount</code>, <code>TotalAmount</code>, <code>PromotionId</code>, <code>PaymentExpiresAtUtc</code>, <code>RescheduleCount</code>, <code>RowVersion</code></td>
+              <td>Unique <code>BookingCode</code>; Index <code>(CustomerId, CreatedAtUtc DESC)</code> và <code>(Status, PaymentExpiresAtUtc)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>BookingSlots</code></td>
+              <td><code>Id</code>, <code>BookingId</code> (FK), <code>CourtId</code>, <code>SlotDate</code>, <code>StartTime</code>, <code>UnitPrice</code>, <code>IsActive</code></td>
+              <td><strong>Filtered Unique Index:</strong> <code>UNIQUE (CourtId, SlotDate, StartTime) WHERE IsActive = 1</code>.</td>
+            </tr>
+            <tr>
+              <td><code>BookingServiceItems</code></td>
+              <td><code>Id</code>, <code>BookingId</code> (FK), <code>AddOnServiceId</code>, <code>ServiceNameSnapshot</code>, <code>UnitPriceSnapshot</code>, <code>Quantity</code></td>
+              <td>Lưu snapshot tên và đơn giá tại thời điểm đặt.</td>
+            </tr>
+            <tr>
+              <td><code>BookingChangeRequests</code></td>
+              <td><code>Id</code>, <code>BookingId</code> (FK), <code>Type</code> (<code>Cancel</code>/<code>Reschedule</code>), <code>TargetDate</code>, <code>TargetStartTime</code>, <code>Reason</code>, <code>RefundPercent</code>, <code>Status</code>, <code>HandledBy</code></td>
+              <td>Index <code>(BookingId, Status)</code>.</td>
+            </tr>
+            <tr>
+              <td><code>PaymentTransactions</code></td>
+              <td><code>Id</code>, <code>BookingId</code> (FK), <code>Method</code>, <code>Amount</code>, <code>Status</code>, <code>GatewayRef</code>, <code>IdempotencyKey</code>, <code>PaidAtUtc</code></td>
+              <td>Unique nullable <code>IdempotencyKey</code> &amp; <code>GatewayRef</code>.</td>
+            </tr>
+            <tr>
+              <td><code>AddOnServices</code> &amp; <code>Promotions</code></td>
+              <td><code>Id</code>, <code>Code</code>, <code>DiscountType</code>, <code>DiscountValue</code>, <code>MaxUses</code>, <code>UsedCount</code>, <code>StartAtUtc</code>, <code>EndAtUtc</code>, <code>IsDeleted</code>, <code>RowVersion</code></td>
+              <td>Unique <code>Promotion.Code</code> (filtered <code>IsDeleted = 0</code>); check <code>UsedCount &lt;= MaxUses</code>.</td>
+            </tr>
+            <tr>
+              <td><code>BookingStatusHistories</code></td>
+              <td><code>Id</code>, <code>BookingId</code> (FK), <code>FromStatus</code>, <code>ToStatus</code>, <code>Note</code>, <code>ActorId</code>, <code>ChangedAtUtc</code></td>
+              <td>Audit bất biến (chỉ thêm mới, không sửa/xóa).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="interceptor-va-bao-mat-du-lieu">Interceptor &amp; bảo vệ dữ liệu</h2>
+      <ul>
+        <li><strong>Audit Interceptor:</strong> Tự động gán <code>CreatedAtUtc</code>/<code>CreatedBy</code> và <code>UpdatedAtUtc</code>/<code>UpdatedBy</code> từ <code>TimeProvider</code> và <code>ICurrentUser</code> trong <code>SaveChangesAsync</code>.</li>
+        <li><strong>Soft Delete Interceptor:</strong> Chuyển lệnh xóa trên <code>Venue</code>, <code>Court</code>, <code>AddOnService</code>, <code>Promotion</code> thành <code>IsDeleted = true</code>; gắn Global Query Filter để truy vấn thường không thấy dữ liệu đã xóa, còn truy vấn lịch sử đơn vẫn giữ được tham chiếu/snapshot.</li>
+        <li><strong>Concurrency:</strong> Dùng <code>IsRowVersion()</code> trên <code>Bookings</code>, <code>Courts</code> và <code>Promotions</code> để ngăn Staff duyệt/hủy hoặc tăng <code>UsedCount</code> đè lên nhau.</li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>

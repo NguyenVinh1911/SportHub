@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Yêu cầu · SportHub</title>
+<link rel="stylesheet" href="_chung/style.css">
+</head>
+<body>
+<div class="khung">
+  <aside class="ben" data-khung-ben>
+    <a class="ben__ten" href="index.html">← Mục lục</a>
+  </aside>
+  <main class="noi-dung" data-khung-noi-dung>
+    <div class="trong">
+      <header class="dau-trang">
+        <div class="dau-trang__nhan">Phân tích · SportHub</div>
+        <h1>Yêu cầu chức năng và phi chức năng</h1>
+        <p class="dau-trang__phu">Tổng hợp User Story theo 4 vai trò, tiêu chí chấp nhận Given/When/Then và các yêu cầu phi chức năng đã chốt.</p>
+      </header>
+
+      <h2 id="ket-luan-yeu-cau">Kết luận phạm vi yêu cầu</h2>
+      <div class="the">
+        <p><strong>Kết luận:</strong> Hệ thống tập trung vào 3 luồng cốt lõi: (1) <strong>Tìm kiếm &amp; đặt sân không trùng lịch</strong> (mặc định COD, tùy chọn online), (2) <strong>Vận hành đơn, check-in, hủy/đổi lịch và trạng thái sân</strong> bởi nhân viên, và (3) <strong>Cấu hình cụm sân, bảng giá theo khung giờ, dịch vụ đi kèm, khuyến mãi</strong> bởi quản trị viên.</p>
+      </div>
+
+      <h2 id="us-khach-hang">User Story — Khách hàng &amp; Guest</h2>
+
+      <h3>US-01: Tìm kiếm và xem lịch trống của sân</h3>
+      <ul>
+        <li><strong>Given</strong> tôi là Guest hoặc Khách hàng tại trang tìm kiếm SportHub.</li>
+        <li><strong>When</strong> tôi lọc theo cụm sân/khu vực, loại môn (<code>Bóng đá</code>, <code>Cầu lông</code>, <code>Bóng chuyền</code>), ngày và khung giờ mong muốn.</li>
+        <li><strong>Then</strong> hệ thống trả về danh sách sân đang hoạt động kèm giá ước tính, tiện ích, địa chỉ cụm sân và lưới slot trống/đã đặt theo thời gian thực (&lt; 500ms).</li>
+      </ul>
+
+      <h3>US-02: Đặt sân với dịch vụ đi kèm, khuyến mãi và phương thức thanh toán</h3>
+      <ul>
+        <li><strong>Given</strong> tôi đã đăng nhập và chọn 1 sân cùng tối thiểu 60 phút slot liên tiếp còn trống.</li>
+        <li><strong>When</strong> tôi thêm dịch vụ đi kèm (nước uống, thuê bóng/vợt, áo tập, trọng tài…), nhập tối đa 1 mã khuyến mãi hợp lệ, giữ phương thức mặc định là <strong>Thanh toán trực tiếp tại sân (COD)</strong> hoặc chuyển sang <strong>Thanh toán online</strong> và bấm xác nhận.</li>
+        <li><strong>Then</strong> hệ thống khóa các slot đã chọn chống đặt trùng; đơn COD vào trạng thái <code>PendingConfirmation</code>, đơn Online vào <code>PendingPayment</code> (giữ slot 15 phút) và chuyển sang trang mô phỏng cổng thanh toán.</li>
+      </ul>
+
+      <h3>US-03: Theo dõi lịch sử và yêu cầu hủy / đổi lịch</h3>
+      <ul>
+        <li><strong>Given</strong> tôi có đơn ở trạng thái <code>PendingConfirmation</code>, <code>PendingPayment</code> hoặc <code>Confirmed</code>.</li>
+        <li><strong>When</strong> tôi xem lịch sử đặt sân và gửi yêu cầu hủy hoặc đổi sang khung giờ còn trống khác (tối đa 1 lần đổi).</li>
+        <li><strong>Then</strong> hệ thống tính mức hoàn/phí theo mốc thời gian (≥ 24h miễn phí/hoàn 100%, 4–24h hoàn 50%, &lt; 4h không hoàn), ghi nhận yêu cầu để nhân viên xử lý (hoặc tự hủy nếu đơn chưa thanh toán/chưa xác nhận) và hiển thị chi tiết biến động trạng thái.</li>
+      </ul>
+
+      <h2 id="us-nhan-vien">User Story — Nhân viên quản lý sân</h2>
+
+      <h3>US-04: Tiếp nhận và xác nhận / từ chối đơn đặt sân</h3>
+      <ul>
+        <li><strong>Given</strong> tôi là Staff đang vận hành hệ thống và có đơn COD ở trạng thái <code>PendingConfirmation</code>.</li>
+        <li><strong>When</strong> tôi bấm <strong>Xác nhận</strong> hoặc <strong>Từ chối</strong> (kèm lý do).</li>
+        <li><strong>Then</strong> đơn chuyển sang <code>Confirmed</code> (hoặc <code>Rejected</code> và giải phóng slot ngay), ghi nhận audit log và gửi thông báo cho khách.</li>
+      </ul>
+
+      <h3>US-05: Check-in, hoàn tất, no-show và xử lý hủy / đổi lịch</h3>
+      <ul>
+        <li><strong>Given</strong> đơn đang ở trạng thái <code>Confirmed</code> hoặc có yêu cầu hủy/đổi lịch chờ duyệt.</li>
+        <li><strong>When</strong> khách tới sân và tôi bấm <code>Check-in</code> → <code>Complete</code> (ghi nhận thu tiền COD nếu chưa thu), hoặc quá giờ quy định tôi đánh dấu <code>NoShow</code>, hoặc duyệt yêu cầu hủy/đổi lịch (bao gồm hủy ngoại lệ hoàn 100% khi bảo trì/thời tiết).</li>
+        <li><strong>Then</strong> hệ thống cập nhật trạng thái đơn, trạng thái thanh toán, giải phóng/chuyển slot nguyên tử và lưu dấu vết người thực hiện.</li>
+      </ul>
+
+      <h3>US-06: Cập nhật trạng thái bảo trì sân</h3>
+      <ul>
+        <li><strong>Given</strong> một sân gặp sự cố kỹ thuật hoặc thời tiết xấu trong một khoảng ngày/giờ.</li>
+        <li><strong>When</strong> Staff chuyển sân sang trạng thái <code>Maintenance</code> (hoặc khóa khung giờ bảo trì).</li>
+        <li><strong>Then</strong> khách không thể đặt mới vào khoảng thời gian bảo trì; hệ thống cảnh báo danh sách các đơn <code>Confirmed</code> bị ảnh hưởng để Staff hủy ngoại lệ/đổi sân cho khách.</li>
+      </ul>
+
+      <h2 id="us-quan-tri">User Story — Quản trị viên</h2>
+
+      <h3>US-07: Quản lý cụm sân, sân, khung giờ hoạt động và bảng giá</h3>
+      <ul>
+        <li><strong>Given</strong> tôi là Admin đang cấu hình dữ liệu danh mục.</li>
+        <li><strong>When</strong> tôi tạo/sửa cụm sân, sân thể thao, giờ mở–đóng cửa, độ dài slot (30 hoặc 60 phút) và quy tắc giá theo khung giờ (giờ thường, giờ cao điểm, cuối tuần) hoặc dịch vụ đi kèm.</li>
+        <li><strong>Then</strong> mọi thay đổi chỉ áp dụng cho đơn đặt mới về sau, không làm sai lệch đơn giá đã chụp (snapshot) của các đơn đã đặt trước đó; xóa chỉ dùng soft delete.</li>
+      </ul>
+
+      <h3>US-08: Quản lý khuyến mãi và tài khoản nhân viên</h3>
+      <ul>
+        <li><strong>Given</strong> tôi là Admin cần tạo chiến dịch giảm giá hoặc phân quyền nhân viên.</li>
+        <li><strong>When</strong> tôi tạo mã khuyến mãi (% hoặc số tiền cố định, hạn mức lượt dùng, thời gian hiệu lực, điều kiện đơn tối thiểu/môn thể thao) hoặc tạo/khóa tài khoản Staff.</li>
+        <li><strong>Then</strong> khuyến mãi được kiểm tra hợp lệ tại thời điểm đặt sân (1 mã/đơn), và quyền nhân viên có hiệu lực ngay ở API server.</li>
+      </ul>
+
+      <h2 id="yeu-cau-phi-chuc-nang">Yêu cầu phi chức năng</h2>
+      <div class="bang-boc">
+        <table>
+          <thead>
+            <tr>
+              <th>Hạng mục</th>
+              <th>Yêu cầu cụ thể</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Hiệu năng</strong></td>
+              <td>Truy vấn tìm sân và lịch trống theo ngày &lt; 500ms ở tải ~100 sân, ~10.000 đơn/tháng; dùng <code>AsNoTracking()</code>, projection DTO và index theo <code>(CourtId, SlotDate, StartTime)</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Đồng thời (Concurrency)</strong></td>
+              <td>0% double-booking. Khóa theo slot trong transaction + unique constraint DB + <code>RowVersion</code>; job nền nhả slot hết hạn thanh toán online sau 15 phút.</td>
+            </tr>
+            <tr>
+              <td><strong>Bảo mật &amp; PII</strong></td>
+              <td>JWT + policy phân quyền server; che SĐT/email/token trong log Serilog; không lưu thông tin thẻ ngân hàng; không tin <code>UserId</code> từ client.</td>
+            </tr>
+            <tr>
+              <td><strong>Audit &amp; lưu trữ</strong></td>
+              <td>Lưu <code>CreatedAt/By</code>, <code>UpdatedAt/By</code> (UTC) và bảng lịch sử chuyển trạng thái đơn; giữ lịch sử đơn &amp; thanh toán tối thiểu 3 năm; soft delete cho danh mục.</td>
+            </tr>
+            <tr>
+              <td><strong>Đa tenant &amp; ngôn ngữ</strong></td>
+              <td>Single-tenant (1 hệ thống SportHub quản lý nhiều cụm sân). Giao diện Tiếng Việt, tiền tệ VNĐ.</td>
+            </tr>
+            <tr>
+              <td><strong>Khả năng truy cập (A11y)</strong></td>
+              <td>Responsive mobile-first; thẻ ngữ nghĩa, <code>label</code> gắn input, điều hướng bàn phím cho lưới chọn slot, tương phản đạt WCAG AA.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="muc-luc.js"></script>
+<script src="_chung/khung.js"></script>
+</body>
+</html>
